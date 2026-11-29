@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto'
-import express from 'express'
-import { requestStatus } from '../../src/lib/requests.ts'
+import express, { type Request, type Response } from 'express'
+import { proposalState, requestStatus } from '../../src/lib/requests.ts'
 import { currentUser, requireRole } from '../auth.ts'
 import {
   allProfiles,
@@ -9,6 +9,7 @@ import {
   matchmakerRow,
   pendingInvites,
   profileRow,
+  proposalContext,
   requestById,
   team,
   teamMember,
@@ -119,6 +120,55 @@ matchmakerRoutes.post('/requests/:id/proposals', async (req, res) => {
 })
 
 matchmakerRoutes.post('/proposals/:id/interest', (req, res) => recordInterest(req, res, () => true))
+
+/**
+ * A reported bank transfer on a request this matchmaker looks after — or an error is sent. Only the
+ * assigned matchmaker may confirm or reject it, after checking the account statement.
+ */
+async function reportedTransfer(req: Request, res: Response) {
+  const me = currentUser(res, 'matchmaker')!
+  const ctx = await proposalContext(req.params.id as string)
+  if (!ctx) {
+    fail(res, 404, 'Proposal not found.')
+    return undefined
+  }
+  if (ctx.request.matchmakerId !== me.id) {
+    fail(res, 403, 'Only the matchmaker looking after this request can confirm its payment. Assign it to yourself first.')
+    return undefined
+  }
+  if (proposalState(ctx.proposal) !== 'confirming') {
+    fail(res, 409, ctx.proposal.paidAt ? 'This payment is already confirmed.' : 'There’s no bank transfer waiting to be confirmed.')
+    return undefined
+  }
+  return { ...ctx, me }
+}
+
+matchmakerRoutes.post('/proposals/:id/confirm-transfer', async (req, res) => {
+  const ctx = await reportedTransfer(req, res)
+  if (!ctx) return
+  // Only one confirmation is ever recorded, even if two are sent at once.
+  const { changes } = await run(
+    `UPDATE proposals SET paid_at = ?, payment_ref = transfer_ref, payment_method = 'bank_transfer', confirmed_by = ?
+     WHERE id = ? AND paid_at IS NULL AND transfer_reported_at IS NOT NULL`,
+    Date.now(),
+    ctx.me.id,
+    ctx.proposal.id,
+  )
+  if (changes !== 1) return fail(res, 409, 'This payment is already confirmed.')
+  res.json({ ok: true })
+})
+
+/** The transfer isn't on the statement: the seeker is told, and can report it again. */
+matchmakerRoutes.post('/proposals/:id/transfer-not-received', async (req, res) => {
+  const ctx = await reportedTransfer(req, res)
+  if (!ctx) return
+  await run(
+    'UPDATE proposals SET transfer_reported_at = NULL, transfer_not_found_at = ? WHERE id = ? AND paid_at IS NULL',
+    Date.now(),
+    ctx.proposal.id,
+  )
+  res.json({ ok: true })
+})
 
 matchmakerRoutes.post('/requests/:id/close', async (req, res) => {
   const request = await requestById(req.params.id)

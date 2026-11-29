@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { formatFee } from '../../config'
+import { NIGERIA_FEE, formatFee } from '../../config'
 import { LEGAL, type LegalPageKind } from '../../legal'
 
 /** A link to a legal page that opens in a new tab, so a half-filled form isn't lost. */
@@ -74,7 +74,9 @@ function PrivacyPolicy() {
         </li>
         <li>
           <strong>Payments:</strong> when you confirm a match, our payment provider processes your
-          payment. We receive a confirmation and reference number, never your full card details.
+          payment. We receive a confirmation and reference number, never your full card details. If you pay by
+          direct bank transfer (members in Nigeria), we keep the payment reference, amount and date; your
+          matchmaker matches them against our account statement.
         </li>
         <li>
           <strong>Matchmaker applicants:</strong> name, email, experience and languages.
@@ -254,9 +256,12 @@ function TermsOfUse() {
 
       <h2>4. Fees</h2>
       <p>
-        Creating an account, sending requests and reviewing proposals is free. You pay a fee of {formatFee()} only
-        when a match is mutual — when you and the other person have both said yes — and you choose to confirm it.
-        The price is shown before you pay. Fees are non-refundable once your matchmaker has shared contact details,
+        Creating an account, sending requests and reviewing proposals is free. You pay a fee of {formatFee()} (
+        {formatFee(NIGERIA_FEE)} for members who live in Nigeria or are Nigerian) only when a match is mutual — when
+        you and the other person have both said yes — and you choose to confirm it. You can pay by card; members in
+        Nigeria can also pay by direct bank transfer, using the payment reference we give them, and the match is
+        confirmed once your matchmaker has received the transfer. The price is shown before you pay. Fees are
+        non-refundable once your matchmaker has shared contact details,
         except where the law requires. Nothing in these terms affects your rights under consumer protection law.
       </p>
 

@@ -183,5 +183,6 @@ the staging database. On its address, go through the checklist below.
   reset links and rate-limit entries). Check it's listed under Settings → Cron Jobs.
 - **Rate limiting**: the API limits failed log-ins per IP (in the database). Optionally add a
   Vercel Firewall rate-limit rule for `/api/auth/*` too.
-- **Still placeholders**: payments (`POST /api/seeker/proposals/:id/pay`) and the legal/privacy
-  page texts must be replaced before real members use the site.
+- **Still a placeholder**: card payments (`POST /api/seeker/proposals/:id/pay`) take no money
+  until a provider is connected. Nigerian members can pay by direct bank transfer, which matchmakers
+  confirm against the account statement (see Payments in the README).

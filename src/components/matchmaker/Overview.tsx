@@ -3,11 +3,22 @@ import { MATCH_FEE, formatMoney } from '../../config'
 import { timeAgo } from '../../lib/format'
 import { proposalState, requestStatus, type RequestStatus } from '../../lib/requests'
 import { actions, findMember, type AppData, type MatchmakerData } from '../../lib/store'
-import type { MatchRequest } from '../../types'
+import type { MatchRequest, Proposal } from '../../types'
 import { MatchmakerAvatar } from '../shared/MatchmakerCard'
 import { Portrait } from '../shared/Portrait'
 import { StatusChip } from '../shared/StatusChip'
 import type { Scope } from './RequestsView'
+
+/** Paid fees added up per currency, e.g. "$98 · ₦30,000". Older payments without an amount were $49. */
+function revenue(paid: Proposal[]): string {
+  const totals = new Map<string, number>()
+  for (const p of paid) {
+    const currency = p.currency ?? MATCH_FEE.currency
+    totals.set(currency, (totals.get(currency) ?? 0) + (p.amount ?? MATCH_FEE.amount))
+  }
+  if (totals.size === 0) return formatMoney(0)
+  return [...totals].map(([currency, amount]) => formatMoney(amount, currency)).join(' · ')
+}
 
 /** What the matchmaker should do next for a request in each status (none = waiting on someone else). */
 const NEXT_STEP: Partial<Record<RequestStatus, string>> = {
@@ -15,6 +26,12 @@ const NEXT_STEP: Partial<Record<RequestStatus, string>> = {
   checking: 'Ask the candidate whether they’re interested',
   responded: 'Seeker declined everything — follow up',
   matched: 'Paid — share contact details and introduce',
+}
+
+/** What the matchmaker should do next on a request, if anything. A reported bank transfer comes first. */
+function nextStep(request: MatchRequest, status: RequestStatus): string | undefined {
+  if (request.proposals.some((p) => proposalState(p) === 'confirming')) return 'Bank transfer reported — confirm receipt'
+  return NEXT_STEP[status]
 }
 
 function greeting(): string {
@@ -51,7 +68,7 @@ export function Overview({ data, matchmaker, onOpenRequest, onShowRequests }: Ov
     .filter((p) => p.paidAt && p.paidAt >= monthStart)
 
   const attention = mine
-    .filter((r) => NEXT_STEP[r.status])
+    .filter((r) => nextStep(r.request, r.status))
     .sort((a, b) => a.request.createdAt - b.request.createdAt)
 
   const stats = [
@@ -65,11 +82,16 @@ export function Overview({ data, matchmaker, onOpenRequest, onShowRequests }: Ov
       label: 'Awaiting payment',
       value: mine.reduce((n, r) => n + r.request.proposals.filter((p) => proposalState(p) === 'mutual').length, 0),
     },
+    {
+      label: 'Bank transfers to confirm',
+      value: mine.reduce((n, r) => n + r.request.proposals.filter((p) => proposalState(p) === 'confirming').length, 0),
+      onClick: () => onShowRequests('mine'),
+    },
     { label: 'My matches this month', value: myPaidThisMonth.length },
     {
       label: 'Team revenue this month',
-      value: formatMoney(paidThisMonth.length * MATCH_FEE.amount),
-      note: 'test payments',
+      value: revenue(paidThisMonth),
+      note: 'card payments are test payments',
     },
   ]
 
@@ -112,7 +134,7 @@ export function Overview({ data, matchmaker, onOpenRequest, onShowRequests }: Ov
             <ul className="attention-list">
               {attention.map(({ request, status }) => (
                 <RequestLine key={request.id} data={data} request={request} status={status} onOpen={onOpenRequest}>
-                  {NEXT_STEP[status]}
+                  {nextStep(request, status)}
                 </RequestLine>
               ))}
             </ul>

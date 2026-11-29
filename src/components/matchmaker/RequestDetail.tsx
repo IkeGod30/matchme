@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { BANK_TRANSFER, formatMoney } from '../../config'
 import { timeAgo } from '../../lib/format'
 import { isMutuallyCompatible, requestFit } from '../../lib/matching'
 import { proposalState, requestStatus, unproposedRequests } from '../../lib/requests'
@@ -17,6 +18,66 @@ interface RequestDetailProps {
   seeker: Profile
   data: AppData
   matchmaker: MatchmakerData
+}
+
+/**
+ * A bank transfer the seeker says they've made. The assigned matchmaker checks the account
+ * statement for the reference and amount, then confirms it (the match is paid) or says it hasn't
+ * arrived (the seeker is told and can report it again).
+ */
+function TransferToConfirm({
+  proposalId,
+  seekerName,
+  reference,
+  amount,
+  reportedAt,
+  canConfirm,
+}: {
+  proposalId: string
+  seekerName: string
+  reference: string
+  amount: string
+  reportedAt?: number
+  canConfirm: boolean
+}) {
+  function notReceived() {
+    if (confirm(`Tell ${seekerName} you couldn’t find their transfer with reference ${reference}?`)) {
+      void actions.transferNotReceived(proposalId)
+    }
+  }
+
+  return (
+    <div className="record-answer transfer-check">
+      <p className="small">
+        <strong>Bank transfer reported</strong>
+        {reportedAt && ` ${timeAgo(reportedAt)}`} · {amount} · reference <code>{reference}</code>
+      </p>
+      <p className="small muted">
+        Check the {BANK_TRANSFER.bank} account ({BANK_TRANSFER.accountNumber}) statement for a payment of {amount} with
+        this reference before confirming.
+      </p>
+      {canConfirm ? (
+        <div className="respond-actions">
+          <button type="button" className="btn ghost small-btn" onClick={notReceived}>
+            Not received
+          </button>
+          <button
+            type="button"
+            className="btn primary small-btn"
+            onClick={() => {
+              if (confirm(`Confirm you’ve received ${amount} with reference ${reference}? This marks the match as paid.`)) {
+                void actions.confirmTransfer(proposalId)
+              }
+            }}
+          >
+            Confirm payment received
+          </button>
+        </div>
+      ) : (
+        <p className="small muted">Only the matchmaker looking after this request can confirm it.</p>
+      )}
+    </div>
+  )
 }
 
 /** Who looks after the request, with claim / hand over / release controls. */
@@ -249,12 +310,29 @@ export function RequestDetail({ request, seeker, data, matchmaker }: RequestDeta
                       </div>
                     )}
                     {state === 'mutual' && (
-                      <p className="small muted">Both said yes — waiting for {seeker.name} to confirm and pay.</p>
+                      <p className="small muted">
+                        Both said yes — waiting for {seeker.name} to confirm and pay.
+                        {p.transferRef &&
+                          ` They chose bank transfer (reference ${p.transferRef}) and haven’t reported sending it yet.`}
+                        {p.transferNotFoundAt && ' You marked their last transfer as not received.'}
+                      </p>
+                    )}
+                    {state === 'confirming' && (
+                      <TransferToConfirm
+                        proposalId={p.id}
+                        seekerName={seeker.name}
+                        reference={p.transferRef ?? ''}
+                        amount={p.amount !== undefined && p.currency ? formatMoney(p.amount, p.currency) : ''}
+                        reportedAt={p.transferReportedAt}
+                        canConfirm={request.matchmakerId === matchmaker.me.id}
+                      />
                     )}
                     {state === 'paid' && (
                       <p className="small">
-                        Paid {p.paidAt && timeAgo(p.paidAt)} · ref <code>{p.paymentRef}</code> — share contact details
-                        and arrange the introduction.
+                        Paid {p.paidAt && timeAgo(p.paidAt)}
+                        {p.amount !== undefined && p.currency && ` · ${formatMoney(p.amount, p.currency)}`}
+                        {p.paymentMethod === 'bank_transfer' ? ' by bank transfer' : p.paymentMethod === 'card' ? ' by card' : ''} ·
+                        ref <code>{p.paymentRef}</code> — share contact details and arrange the introduction.
                       </p>
                     )}
                     {state === 'paid' && (

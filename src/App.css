@@ -1576,6 +1576,124 @@
   margin-bottom: 24px;
 }
 
+.pay-dialog {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+/* Members in Nigeria choose how to pay. */
+.pay-methods {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+  margin-bottom: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pay-methods legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.pay-method {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pay-method:hover,
+.pay-method:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Bank transfer details, each with a Copy button. */
+.bank-details {
+  margin-top: 16px;
+  margin-bottom: 0;
+}
+
+.copy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.copy-row dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.copy-row dd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.copy-value {
+  overflow-wrap: anywhere;
+}
+
+.bank-reference {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--accent);
+  border-radius: 14px;
+  background: var(--accent-soft);
+}
+
+.bank-reference p {
+  margin: 6px 0 0;
+}
+
+.copy-row.big {
+  border-bottom: 0;
+  padding: 4px 0 0;
+}
+
+.copy-row.big dd {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.copy-row.big .copy-value {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.4rem;
+  letter-spacing: 0.08em;
+}
+
+.pay-dialog .field {
+  margin-top: 16px;
+}
+
+.pay-dialog .field input {
+  font-family: ui-monospace, Consolas, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A reported transfer waiting for the matchmaker. */
+.transfer-check {
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+}
+
 .pay-done {
   display: flex;
   flex-direction: column;

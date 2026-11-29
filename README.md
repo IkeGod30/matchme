@@ -151,14 +151,41 @@ California.
 - The company details, contact emails, hosting, governing law and dates are set in
   `src/legal.ts`; the refund policy is in the terms text.
 
+## Payments
+
+A seeker pays once, when a match is mutual. The fees and the bank account are in `src/config.ts`.
+
+| | Members in Nigeria (they live there or are Nigerian) | Everyone else |
+|---|---|---|
+| Fee | ₦15,000 (`NIGERIA_FEE`) | $49 (`MATCH_FEE`) |
+| Methods | Direct bank transfer or card | Card |
+
+- **Direct bank transfer**:
+  - **Reference.** The seeker gets the account (`BANK_TRANSFER`: Guaranty Trust Bank, Zillion
+    Services, 0043553214) and a payment reference such as `MMH-7K3P9Q`, made when they choose
+    bank transfer. It's the same every time for that match.
+  - **Reporting it.** After transferring, they press "I've made the transfer" and must type the
+    reference back. The assigned matchmaker is emailed.
+  - **Confirming it.** The matchmaker looking after the request checks the account statement for
+    the reference and amount, then presses **Confirm payment received** (the match is paid) or
+    **Not received** (the seeker is told and can report it again). Only the assigned matchmaker
+    can do this.
+  - **Where it's tracked.** Reported transfers show in the matchmaker's overview ("Bank transfers
+    to confirm").
+  - **API:**
+    - seeker: `POST /api/seeker/proposals/:id/bank-transfer` and `…/bank-transfer/sent`;
+    - matchmaker: `POST /api/matchmaker/proposals/:id/confirm-transfer` and
+      `…/transfer-not-received`.
+- **Card** is still a placeholder: `POST /api/seeker/proposals/:id/pay` records a test reference
+  and no money is taken.
+
 ## Before going live
 
-- **Legal notices:** fill in `src/legal.ts`, write the refund policy in the terms (marked
-  `[REFUND POLICY]`), and have a lawyer in each country you operate in review the pages. In
-  Nigeria, check whether you must register with the NDPC as a data controller.
+- **Legal notices:** have a lawyer in each country you operate in review the pages. In Nigeria,
+  check whether you must register with the NDPC as a data controller.
 
-- **Payments** are a placeholder (`POST /api/seeker/proposals/:id/pay` records a test
-  reference). Connect a provider such as Paystack or Stripe and verify payments server-side.
+- **Card payments** are a placeholder (see Payments). Connect a provider such as Paystack or
+  Stripe and verify payments server-side. Bank transfers work today.
 - **Demo photos** in `src/assets/demo-photos/` are placeholders for testing only.
 - **Hosting:** follow [DEPLOYMENT.md](DEPLOYMENT.md) (Vercel + Turso + Vercel Blob). Session
   cookies are `Secure` on Vercel (and wherever `NODE_ENV=production`).

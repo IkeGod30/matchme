@@ -232,6 +232,18 @@ export async function migrate(): Promise<void> {
   // The application (experience, motivation) a matchmaker submitted, as JSON.
   await addColumn('matchmakers', 'application', 'TEXT')
 
+  // How a mutual match was (or is being) paid for: by card, or — for Nigerian members — by direct
+  // bank transfer with a generated reference that the assigned matchmaker confirms on the statement.
+  await addColumn('proposals', 'payment_method', 'TEXT')
+  await addColumn('proposals', 'amount', 'INTEGER')
+  await addColumn('proposals', 'currency', 'TEXT')
+  await addColumn('proposals', 'transfer_ref', 'TEXT')
+  await addColumn('proposals', 'transfer_started_at', 'INTEGER')
+  await addColumn('proposals', 'transfer_reported_at', 'INTEGER')
+  await addColumn('proposals', 'transfer_not_found_at', 'INTEGER')
+  await addColumn('proposals', 'confirmed_by', 'TEXT REFERENCES users(id) ON DELETE SET NULL')
+  await run('CREATE UNIQUE INDEX IF NOT EXISTS proposals_transfer_ref ON proposals(transfer_ref) WHERE transfer_ref IS NOT NULL')
+
   // Members whose single photo predates photo galleries (or was just seeded) get it as their first photo.
   await run(`
     INSERT INTO profile_photos (id, profile_id, file, position, created_at)

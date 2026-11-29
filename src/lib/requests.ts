@@ -4,9 +4,10 @@ import type { MatchRequest, Proposal } from '../types'
  * Where a single proposal stands:
  * pending → seeker hasn't answered; declined → seeker said no;
  * checking → seeker said yes, waiting for the candidate; not_interested → candidate said no;
- * mutual → both said yes, awaiting the seeker's payment; paid → match confirmed.
+ * mutual → both said yes, awaiting the seeker's payment; confirming → the seeker reported a bank
+ * transfer, which their matchmaker hasn't confirmed yet; paid → match confirmed.
  */
-export type ProposalState = 'pending' | 'declined' | 'checking' | 'not_interested' | 'mutual' | 'paid'
+export type ProposalState = 'pending' | 'declined' | 'checking' | 'not_interested' | 'mutual' | 'confirming' | 'paid'
 
 export function proposalState(p: Proposal): ProposalState {
   if (p.response === 'pending') return 'pending'
@@ -15,7 +16,8 @@ export function proposalState(p: Proposal): ProposalState {
   // Proposals accepted before the mutual-interest step existed count as awaiting the candidate.
   const candidate = p.candidateResponse ?? 'pending'
   if (candidate === 'pending') return 'checking'
-  return candidate === 'interested' ? 'mutual' : 'not_interested'
+  if (candidate !== 'interested') return 'not_interested'
+  return p.transferReportedAt ? 'confirming' : 'mutual'
 }
 
 export const PROPOSAL_LABELS: Record<ProposalState, string> = {
@@ -24,6 +26,7 @@ export const PROPOSAL_LABELS: Record<ProposalState, string> = {
   checking: 'Checking their interest',
   not_interested: 'Not interested',
   mutual: 'Mutual — awaiting payment',
+  confirming: 'Bank transfer — awaiting confirmation',
   paid: 'Paid · matched',
 }
 
@@ -43,7 +46,7 @@ export function requestStatus(r: MatchRequest): RequestStatus {
   if (r.closedAt) return 'closed'
   const states = r.proposals.map(proposalState)
   if (states.includes('paid')) return 'matched'
-  if (states.includes('mutual')) return 'payment'
+  if (states.includes('mutual') || states.includes('confirming')) return 'payment'
   if (states.includes('checking')) return 'checking'
   if (states.includes('pending')) return 'awaiting'
   if (r.proposals.length === 0) return 'new'

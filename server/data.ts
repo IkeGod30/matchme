@@ -5,6 +5,7 @@ import type {
   Invite,
   MatchmakerProfile,
   MatchRequest,
+  PaymentMethod,
   Profile,
   Proposal,
   ProposalResponse,
@@ -59,6 +60,12 @@ interface ProposalRow {
   candidate_comment: string | null
   paid_at: number | null
   payment_ref: string | null
+  payment_method: PaymentMethod | null
+  amount: number | null
+  currency: string | null
+  transfer_ref: string | null
+  transfer_reported_at: number | null
+  transfer_not_found_at: number | null
 }
 
 const opt = <T>(value: T | null): T | undefined => (value === null ? undefined : value)
@@ -178,6 +185,12 @@ function toProposal(row: ProposalRow): Proposal {
     candidateComment: opt(row.candidate_comment),
     paidAt: opt(row.paid_at),
     paymentRef: opt(row.payment_ref),
+    paymentMethod: opt(row.payment_method),
+    amount: opt(row.amount),
+    currency: opt(row.currency),
+    transferRef: opt(row.transfer_ref),
+    transferReportedAt: opt(row.transfer_reported_at),
+    transferNotFoundAt: opt(row.transfer_not_found_at),
   }
 }
 
@@ -228,6 +241,20 @@ export async function proposalContext(proposalId: string): Promise<{ request: Ma
   return request && proposal ? { request, proposal } : undefined
 }
 
+/** A proposal without how (or whether) the seeker is paying for it. */
+function withoutPayment({
+  paymentRef: _ref,
+  paymentMethod: _method,
+  amount: _amount,
+  currency: _currency,
+  transferRef: _transferRef,
+  transferReportedAt: _reported,
+  transferNotFoundAt: _notFound,
+  ...proposal
+}: Proposal): Proposal {
+  return proposal
+}
+
 /**
  * Proposals where this member is the candidate and the seeker has already said yes —
  * the only point at which a candidate learns about (and can see) the seeker.
@@ -243,7 +270,10 @@ export async function incomingForCandidate(candidateId: string): Promise<MatchRe
     ...r,
     notes: [],
     requestedMembers: [],
-    proposals: r.proposals.filter((p) => p.candidateId === candidateId && p.response === 'accepted'),
+    // How the seeker pays is between them and their matchmaker.
+    proposals: r.proposals
+      .filter((p) => p.candidateId === candidateId && p.response === 'accepted')
+      .map(withoutPayment),
   }))
 }
 

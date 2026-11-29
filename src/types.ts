@@ -92,7 +92,20 @@ export interface Proposal {
   /** Set once the seeker pays for a mutual match. */
   paidAt?: number
   paymentRef?: string
+  /** How the seeker is paying: by card, or (Nigerian members) by direct bank transfer. */
+  paymentMethod?: PaymentMethod
+  /** The fee charged, recorded when payment starts or is made. */
+  amount?: number
+  currency?: string
+  /** Bank transfer: the reference the seeker puts in the transfer description. */
+  transferRef?: string
+  /** Bank transfer: when the seeker said they'd sent it (cleared if the matchmaker can't find it). */
+  transferReportedAt?: number
+  /** Bank transfer: when the matchmaker last said it hadn't arrived (cleared when it's reported again). */
+  transferNotFoundAt?: number
 }
+
+export type PaymentMethod = 'card' | 'bank_transfer'
 
 export type CandidateResponse = 'pending' | 'interested' | 'not_interested'
 

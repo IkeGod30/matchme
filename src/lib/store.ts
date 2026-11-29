@@ -407,6 +407,13 @@ export async function signUpMatchmaker(
 /* ---------- Actions ---------- */
 
 /** Runs an API call, reloads data, and shows any error to the user. */
+export interface BankTransferDetails {
+  reference: string
+  amount: number
+  currency: string
+  bank: { bank: string; accountName: string; accountNumber: string }
+}
+
 async function perform<T>(call: () => Promise<T>): Promise<T | undefined> {
   try {
     const result = await call()
@@ -461,10 +468,34 @@ export const actions = {
     return perform(() => api('POST', `/${scope}/proposals/${proposalId}/interest`, { answer, comment }))
   },
 
-  /** Placeholder payment: the server records a test reference. */
+  /** Placeholder card payment: the server records a test reference. */
   async recordPayment(_requestId: string, proposalId: string): Promise<string | undefined> {
     const res = await perform(() => api<{ paymentRef: string }>('POST', `/seeker/proposals/${proposalId}/pay`))
     return res?.paymentRef
+  },
+
+  /** Members in Nigeria: the bank account to pay into and this match's payment reference. */
+  startBankTransfer(proposalId: string) {
+    return perform(() => api<BankTransferDetails>('POST', `/seeker/proposals/${proposalId}/bank-transfer`))
+  },
+
+  /**
+   * The seeker says they've made the transfer, giving their reference back. Throws if it doesn't
+   * match, so the form can show the message next to the field.
+   */
+  async reportBankTransfer(proposalId: string, reference: string): Promise<void> {
+    await api('POST', `/seeker/proposals/${proposalId}/bank-transfer/sent`, { reference })
+    await refresh()
+  },
+
+  /** Matchmaker: the reported transfer is on the account statement — the match is paid. */
+  confirmTransfer(proposalId: string) {
+    return perform(() => api('POST', `/matchmaker/proposals/${proposalId}/confirm-transfer`))
+  },
+
+  /** Matchmaker: the reported transfer isn't on the statement; the seeker is told. */
+  transferNotReceived(proposalId: string) {
+    return perform(() => api('POST', `/matchmaker/proposals/${proposalId}/transfer-not-received`))
   },
 
   askForMore(requestId: string) {

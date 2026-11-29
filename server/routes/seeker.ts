@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import express, { type Response } from 'express'
+import express, { type Request, type Response } from 'express'
+import { BANK_TRANSFER, feeFor, formatMoney, isNigerian } from '../../src/config.ts'
 import { latestRequestFor, proposalState, requestStatus } from '../../src/lib/requests.ts'
 import type { MatchRequest, Profile } from '../../src/types.ts'
 import { currentUser, endSession, requireRole } from '../auth.ts'
@@ -17,8 +18,9 @@ import {
   toProfile,
   withMatchmakers,
 } from '../data.ts'
-import { run, transaction } from '../db.ts'
+import { get, run, transaction } from '../db.ts'
 import { fail, optionalText, recordInterest } from '../http.ts'
+import { emailTransferReported, newTransferRef, sameTransferRef } from '../payments.ts'
 import { BadRequest, deleteUnusedPhotos, savePhoto } from '../photos.ts'
 import { deleteAccount } from '../accounts.ts'
 import { validateProfile } from '../validate.ts'
@@ -278,23 +280,108 @@ seekerRoutes.post('/proposals/:id/interest', async (req, res) => {
   if (mine) await recordInterest(req, res, (candidateId) => candidateId === mine)
 })
 
-/** PLACEHOLDER payment: records a test reference. Replace with a real provider (verify server-side). */
-seekerRoutes.post('/proposals/:id/pay', async (req, res) => {
+/** The signed-in seeker's own mutual match, ready to pay for, with their profile — or an error is sent. */
+async function payableProposal(req: Request, res: Response) {
   const mine = await myProfileId(res)
-  if (!mine) return
-  const ctx = await proposalContext(req.params.id)
-  if (!ctx || ctx.request.seekerId !== mine) return fail(res, 404, 'Proposal not found.')
-  const notDue = () => fail(res, 409, 'Payment is only due once a match is mutual.')
-  if (proposalState(ctx.proposal) !== 'mutual') return notDue()
+  if (!mine) return undefined
+  const ctx = await proposalContext(req.params.id as string)
+  if (!ctx || ctx.request.seekerId !== mine) {
+    fail(res, 404, 'Proposal not found.')
+    return undefined
+  }
+  const state = proposalState(ctx.proposal)
+  if (ctx.request.closedAt || (state !== 'mutual' && state !== 'confirming')) {
+    fail(res, 409, state === 'paid' ? 'This match is already paid for.' : 'Payment is only due once a match is mutual.')
+    return undefined
+  }
+  const me = await toProfile((await profileRow(mine))!)
+  return { ...ctx, state, me }
+}
+
+/** PLACEHOLDER card payment: records a test reference. Replace with a real provider (verify server-side). */
+seekerRoutes.post('/proposals/:id/pay', async (req, res) => {
+  const ctx = await payableProposal(req, res)
+  if (!ctx) return
+  // A reported bank transfer is waiting for the matchmaker; paying again by card would charge twice.
+  if (ctx.state === 'confirming') return fail(res, 409, 'You’ve already paid by bank transfer. Your matchmaker will confirm it.')
+  const fee = feeFor(ctx.me)
   const paymentRef = `TEST-${randomUUID().slice(0, 8).toUpperCase()}`
   // Only one payment is ever recorded for a proposal, even if "Pay" is pressed twice.
   const { changes } = await run(
-    `UPDATE proposals SET paid_at = ?, payment_ref = ?
-     WHERE id = ? AND response = 'accepted' AND candidate_response = 'interested' AND paid_at IS NULL`,
+    `UPDATE proposals SET paid_at = ?, payment_ref = ?, payment_method = 'card', amount = ?, currency = ?
+     WHERE id = ? AND response = 'accepted' AND candidate_response = 'interested' AND paid_at IS NULL
+       AND transfer_reported_at IS NULL`,
     Date.now(),
     paymentRef,
+    fee.amount,
+    fee.currency,
     ctx.proposal.id,
   )
-  if (changes !== 1) return notDue()
+  if (changes !== 1) return fail(res, 409, 'This match is already paid for.')
   res.json({ paymentRef })
+})
+
+/**
+ * Members in Nigeria can pay by direct bank transfer. This gives them the account details and a
+ * reference to put in the transfer description — the same one every time for this match.
+ */
+seekerRoutes.post('/proposals/:id/bank-transfer', async (req, res) => {
+  const ctx = await payableProposal(req, res)
+  if (!ctx) return
+  if (!isNigerian(ctx.me)) return fail(res, 400, 'Bank transfer is only available to members in Nigeria.')
+  const fee = feeFor(ctx.me)
+  let reference = ctx.proposal.transferRef
+  for (let attempt = 0; !reference && attempt < 5; attempt++) {
+    try {
+      const { changes } = await run(
+        `UPDATE proposals SET transfer_ref = ?, transfer_started_at = ?, payment_method = 'bank_transfer', amount = ?, currency = ?
+         WHERE id = ? AND transfer_ref IS NULL AND paid_at IS NULL`,
+        newTransferRef(),
+        Date.now(),
+        fee.amount,
+        fee.currency,
+        ctx.proposal.id,
+      )
+      // Someone pressed it twice at once: use the reference the other request saved.
+      const row = await get<{ transfer_ref: string | null }>('SELECT transfer_ref FROM proposals WHERE id = ?', ctx.proposal.id)
+      if (changes === 1 || row?.transfer_ref) reference = row?.transfer_ref ?? undefined
+    } catch (error) {
+      // Another match already has this reference (very unlikely): try a new one.
+      if (!/unique/i.test(String(error))) throw error
+    }
+  }
+  if (!reference) return fail(res, 500, 'Couldn’t create a payment reference. Please try again.')
+  res.json({
+    reference,
+    amount: ctx.proposal.amount ?? fee.amount,
+    currency: ctx.proposal.currency ?? fee.currency,
+    bank: BANK_TRANSFER,
+  })
+})
+
+/** The seeker says they've made the bank transfer; they must give the reference back to confirm it. */
+seekerRoutes.post('/proposals/:id/bank-transfer/sent', async (req, res) => {
+  const ctx = await payableProposal(req, res)
+  if (!ctx) return
+  const expected = ctx.proposal.transferRef
+  if (!expected) return fail(res, 409, 'Choose bank transfer first to get your payment reference.')
+  const { reference } = req.body ?? {}
+  if (typeof reference !== 'string' || !sameTransferRef(reference, expected)) {
+    return fail(res, 400, 'That doesn’t match your payment reference. Check it and try again.')
+  }
+  if (ctx.state === 'confirming') return res.json({ ok: true })
+  await run(
+    `UPDATE proposals SET transfer_reported_at = ?, transfer_not_found_at = NULL
+     WHERE id = ? AND transfer_ref = ? AND paid_at IS NULL`,
+    Date.now(),
+    ctx.proposal.id,
+    expected,
+  )
+  await emailTransferReported(ctx.request.matchmakerId, {
+    seeker: ctx.me.name,
+    matchId: ctx.proposal.candidateId,
+    amount: formatMoney(ctx.proposal.amount ?? feeFor(ctx.me).amount, ctx.proposal.currency ?? feeFor(ctx.me).currency),
+    reference: expected,
+  })
+  res.json({ ok: true })
 })

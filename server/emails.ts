@@ -134,3 +134,23 @@ export function superUserWelcomeEmail(to: string, link: string): Email {
 <p style="color:#6f6266;font-size:13px">This link expires in 1 hour and can be used once — after that, use “Forgot your password?” on the admin log-in. If the button doesn’t work, copy this address into your browser:<br><a href="${escape(link)}" style="color:#b02457;word-break:break-all">${escape(link)}</a></p>`),
   }
 }
+
+/** To the assigned matchmaker when a Nigerian seeker says they've paid by bank transfer. */
+export function bankTransferReportedEmail(
+  to: string,
+  details: { seeker: string; match: string; amount: string; reference: string; bank: string; link: string },
+): Email {
+  const { seeker, match, amount, reference, bank, link } = details
+  const intro = `${seeker} says they've paid ${amount} by bank transfer to confirm their match with ${match}.`
+  const check = `Check the ${bank} account statement for a payment of ${amount} with the reference ${reference}, then open the request and choose "Confirm payment received" (or "Not received").`
+  return {
+    to,
+    subject: `Bank transfer to confirm: ${reference}`,
+    text: ['Hello,', '', intro, '', check, '', link, '', '— MatchMeHub'].join('\n'),
+    html: layout(`<p>Hello,</p>
+<p>${escape(intro)}</p>
+<p style="font-size:20px;font-weight:700;letter-spacing:0.08em">${escape(reference)}</p>
+<p>${escape(check)}</p>
+<p style="padding:8px 0"><a href="${escape(link)}" style="background:#d6336c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600;display:inline-block">Open the backoffice</a></p>`),
+  }
+}

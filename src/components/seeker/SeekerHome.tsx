@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatFee } from '../../config'
+import { feeFor, formatFee } from '../../config'
 import { timeAgo } from '../../lib/format'
 import { requestFit } from '../../lib/matching'
 import { latestRequestFor, openRequestsFor, proposalState, requestStatus, unproposedRequests, type RequestStatus } from '../../lib/requests'
@@ -85,9 +85,21 @@ function ProposalCard({ me, request, proposal, candidate, onPay }: ProposalCardP
         <div className="respond mutual">
           <strong>It’s mutual! {candidate.name} is interested in you too.</strong>
           {proposal.candidateComment && <p className="small">“{proposal.candidateComment}”</p>}
-          <p className="muted small">Confirm the match to receive an introduction. This is the only payment.</p>
+          {proposal.transferNotFoundAt ? (
+            <p className="errors small">
+              Your matchmaker couldn’t find your bank transfer yet. Check the amount and reference, then tell us again —
+              or contact your matchmaker.
+            </p>
+          ) : proposal.transferRef ? (
+            <p className="muted small">
+              You chose to pay by bank transfer (reference <code>{proposal.transferRef}</code>). Tell us once you’ve sent
+              it.
+            </p>
+          ) : (
+            <p className="muted small">Confirm the match to receive an introduction. This is the only payment.</p>
+          )}
           <button type="button" className="btn primary" onClick={onPay}>
-            Confirm match — pay {formatFee()}
+            {proposal.transferRef ? 'Continue bank transfer' : `Confirm match — pay ${formatFee(feeFor(me))}`}
           </button>
         </div>
       )}
@@ -104,6 +116,12 @@ function ProposalCard({ me, request, proposal, candidate, onPay }: ProposalCardP
           {state === 'not_interested' && (
             <p className="small muted">
               {candidate.name} isn’t available for an introduction this time. You haven’t been charged.
+            </p>
+          )}
+          {state === 'confirming' && (
+            <p className="small">
+              Bank transfer sent (reference <code>{proposal.transferRef}</code>). Your matchmaker will confirm your
+              match with {candidate.name} once it arrives — usually within one working day.
             </p>
           )}
           {state === 'paid' && (
@@ -257,6 +275,8 @@ export function SeekerHome({ me, data, onEditRequest }: { me: Profile; data: App
 /** One open request: its progress, matchmaker, notes and proposals. */
 function RequestPanel({ me, data, request, title }: { me: Profile; data: AppData; request: MatchRequest; title: string }) {
   const [paying, setPaying] = useState<{ proposalId: string; candidate: Profile } | null>(null)
+  // The latest copy of the proposal being paid for, so the dialog sees updates (e.g. its reference).
+  const payingProposal = paying && request.proposals.find((p) => p.id === paying.proposalId)
   const featured = useFeatured()
   const status = requestStatus(request)
 
@@ -264,7 +284,9 @@ function RequestPanel({ me, data, request, title }: { me: Profile; data: AppData
     .map((proposal) => ({ proposal, candidate: findMember(data, proposal.candidateId) }))
     .filter((x): x is { proposal: Proposal; candidate: Profile } => !!x.candidate)
   const toReview = withCandidates.filter((x) => proposalState(x.proposal) === 'pending')
-  const inProgress = withCandidates.filter((x) => ['checking', 'mutual', 'paid'].includes(proposalState(x.proposal)))
+  const inProgress = withCandidates.filter((x) =>
+    ['checking', 'mutual', 'confirming', 'paid'].includes(proposalState(x.proposal)),
+  )
   const finished = withCandidates.filter((x) => ['declined', 'not_interested'].includes(proposalState(x.proposal)))
   // Featured members asked for by name and not proposed yet (members who've since unlisted are left out).
   const asked = unproposedRequests(request)
@@ -314,10 +336,17 @@ function RequestPanel({ me, data, request, title }: { me: Profile; data: AppData
           </div>
         )}
 
-        {status === 'payment' && (
+        {status === 'payment' && names('mutual') && (
           <div className="card banner success">
             <strong>It’s mutual!</strong> {names('mutual')} said yes to you too. Confirm the match below to get your
             introduction — this is the only time you pay.
+          </div>
+        )}
+
+        {status === 'payment' && !names('mutual') && names('confirming') && (
+          <div className="card banner success">
+            <strong>Payment being confirmed.</strong> Your matchmaker will confirm your bank transfer and your match with{' '}
+            {names('confirming')} once it arrives.
           </div>
         )}
 
@@ -411,10 +440,11 @@ function RequestPanel({ me, data, request, title }: { me: Profile; data: AppData
         </button>
       </section>
 
-      {paying && (
+      {paying && payingProposal && (
         <PaymentDialog
           requestId={request.id}
-          proposalId={paying.proposalId}
+          proposal={payingProposal}
+          me={me}
           match={paying.candidate}
           onClose={() => setPaying(null)}
         />
