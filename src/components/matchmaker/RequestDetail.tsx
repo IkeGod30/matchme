@@ -199,12 +199,14 @@ export function RequestDetail({ request, seeker, data, matchmaker }: RequestDeta
     setPicks(({ [id]: existing, ...rest }) => (existing === undefined ? { ...rest, [id]: '' } : rest))
   }
 
-  function send() {
-    actions.sendProposals(
+  async function send() {
+    const sent = await actions.sendProposals(
       request.id,
       pickIds.map((candidateId) => ({ candidateId, note: picks[candidateId] })),
       message,
     )
+    // Keep the picks and notes if sending failed (the error has been shown), so nothing is lost.
+    if (sent === undefined) return
     setPicks({})
     setMessage('')
   }
@@ -212,7 +214,7 @@ export function RequestDetail({ request, seeker, data, matchmaker }: RequestDeta
   function close() {
     const prompt =
       status === 'matched' ? 'Mark the introduction as made and close this request?' : 'Close this request?'
-    if (confirm(prompt)) actions.closeRequest(request.id)
+    if (confirm(prompt)) void actions.closeRequest(request.id)
   }
 
   return (
@@ -412,7 +414,7 @@ export function RequestDetail({ request, seeker, data, matchmaker }: RequestDeta
                 placeholder={`Optional message to ${seeker.name}`}
                 onChange={(e) => setMessage(e.target.value)}
               />
-              <button type="button" className="btn primary" onClick={send}>
+              <button type="button" className="btn primary" onClick={() => void send()}>
                 Send {pickIds.length} {pickIds.length === 1 ? 'match' : 'matches'} to {seeker.name}
               </button>
             </div>

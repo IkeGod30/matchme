@@ -296,7 +296,9 @@ function RequestPanel({ me, data, request, title }: { me: Profile; data: AppData
     withCandidates.filter((x) => proposalState(x.proposal) === state).map((x) => x.candidate.name).join(' and ')
 
   function withdraw() {
-    if (confirm('Withdraw this match request? Any pending proposals on it will be dropped.')) actions.closeRequest(request.id)
+    if (confirm('Withdraw this match request? Any pending proposals on it will be dropped.')) {
+      void actions.closeRequest(request.id)
+    }
   }
 
   const renderCard = ({ proposal, candidate }: { proposal: Proposal; candidate: Profile }) => (
