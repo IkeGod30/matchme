@@ -141,9 +141,9 @@ function PrivacyPolicy() {
         </li>
         <li>
           <strong>Everyone on the internet</strong> sees your Featured card, but only if you choose to be featured.
-          It shows your name, gender, city, profession or job title, “about me” text, main photo and your
-          “looking for” message. It never shows your age, contact details, religion, race, relationship status or
-          other photos. You can turn it off at any time.
+          It shows your name, gender, city, profession or job title, “about me” text, all your photos and your
+          “looking for” message. It never shows your age, contact details, religion, race, relationship status,
+          body details or partner preferences. You can turn it off, or remove photos, at any time.
         </li>
         <li>
           <strong>MatchMeHub administrators</strong> can view accounts to support members and keep the service safe.

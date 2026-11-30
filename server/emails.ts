@@ -154,3 +154,21 @@ export function bankTransferReportedEmail(
 <p style="padding:8px 0"><a href="${escape(link)}" style="background:#d6336c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600;display:inline-block">Open the backoffice</a></p>`),
   }
 }
+
+/** One-time notice to members already featured when Featured cards started showing all their photos. */
+export function featuredPhotosNoticeEmail(to: string, name: string, link: string): Email {
+  const hello = name ? `Hello ${name},` : 'Hello,'
+  const change =
+    'Your profile is featured publicly on MatchMeHub. Featured cards now show all the photos in your profile, not only your main photo, so anyone visiting the Featured members page can see them.'
+  const choice =
+    'If you’d rather not, you can remove photos from your profile or switch your profile to “Private and confidential” at any time. Your age, contact details, body details, preferences, religion and race stay private as before.'
+  return {
+    to,
+    subject: 'Your featured profile now shows all your photos',
+    text: [hello, '', change, '', choice, '', link, '', '— MatchMeHub'].join('\n'),
+    html: layout(`<p>${escape(hello)}</p>
+<p>${escape(change)}</p>
+<p>${escape(choice)}</p>
+<p style="padding:8px 0"><a href="${escape(link)}" style="background:#d6336c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600;display:inline-block">Review my profile</a></p>`),
+  }
+}

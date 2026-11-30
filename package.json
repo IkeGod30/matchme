@@ -12,6 +12,7 @@
     "dev:api": "node --disable-warning=ExperimentalWarning --watch server/index.ts",
     "seed": "node --disable-warning=ExperimentalWarning server/seed.ts",
     "create-admin": "node --disable-warning=ExperimentalWarning server/create-admin.ts",
+    "notify-featured-photos": "node --disable-warning=ExperimentalWarning server/notify-featured-photos.ts",
     "migrate": "node --disable-warning=ExperimentalWarning server/migrate-cli.ts",
     "manifest": "node --disable-warning=ExperimentalWarning scripts/manifest.ts",
     "verify-migration": "node --disable-warning=ExperimentalWarning scripts/verify-migration.ts",

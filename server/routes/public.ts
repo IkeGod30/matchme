@@ -1,6 +1,6 @@
 import express from 'express'
 import { signedInUsers } from '../auth.ts'
-import { anyCanViewProfile, galleryRows, matchmakerRow, profileRow, publicCards } from '../data.ts'
+import { anyCanViewProfile, galleryRows, isPubliclyListed, matchmakerRow, profileRow, publicCards } from '../data.ts'
 import { all, get } from '../db.ts'
 import { fail } from '../http.ts'
 import { sendPhoto } from '../photos.ts'
@@ -40,19 +40,22 @@ publicRoutes.get('/photos/:profileId', async (req, res) => {
   // Same 404 whether the photo doesn't exist or the viewer isn't allowed to see it.
   // Visible if a signed-in user of either realm may see it (public listings need no one signed in).
   if (!row?.photo_file) return fail(res, 404, 'Not found.')
-  if (row.public_listing !== 1 && !(await anyCanViewProfile(signedInUsers(res), row.id))) return fail(res, 404, 'Not found.')
-  res.set('Cache-Control', row.public_listing ? 'public, max-age=3600' : 'private, max-age=3600')
+  const listed = await isPubliclyListed(row)
+  if (!listed && !(await anyCanViewProfile(signedInUsers(res), row.id))) return fail(res, 404, 'Not found.')
+  res.set('Cache-Control', listed ? 'public, max-age=3600' : 'private, max-age=3600')
   await sendPhoto(req, res, row.photo_file)
 })
 
-/** One of a member's photos. Unlike the main photo, these aren't public even on a public listing. */
+/** One of a member's photos: public when the member is featured, like the main photo. */
 publicRoutes.get('/photos/:profileId/:photoId', async (req, res) => {
   const { profileId, photoId } = req.params
-  const photo = (await galleryRows(profileId)).find((g) => g.id === photoId)
-  if (!photo || !(await anyCanViewProfile(signedInUsers(res), profileId, { publicListingCounts: false }))) {
-    return fail(res, 404, 'Not found.')
-  }
-  res.set('Cache-Control', 'private, max-age=86400')
+  const row = await profileRow(profileId)
+  const photo = row && (await galleryRows(profileId)).find((g) => g.id === photoId)
+  if (!row || !photo) return fail(res, 404, 'Not found.')
+  const listed = await isPubliclyListed(row)
+  if (!listed && !(await anyCanViewProfile(signedInUsers(res), profileId))) return fail(res, 404, 'Not found.')
+  // Shorter public caching, so un-featuring a profile takes effect within the hour.
+  res.set('Cache-Control', listed ? 'public, max-age=3600' : 'private, max-age=86400')
   await sendPhoto(req, res, photo.file)
 })
 

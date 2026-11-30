@@ -155,6 +155,8 @@ export async function publicCards() {
     jobTitle: p.jobTitle,
     bio: p.bio,
     photo: p.photo,
+    // Every photo the member added: featuring a profile makes all of them public.
+    photos: p.photos,
     isDemo: p.isDemo,
     publicListing: true,
     lookingFor: p.request.message,
@@ -443,8 +445,8 @@ export async function adminAccounts(): Promise<AccountSummary[]> {
 /**
  * Who may see a member's profile and photo: the member, the matchmaker, seekers the
  * member was proposed to, candidates who were accepted by the member — or anyone, if
- * the member opted in to a public listing. A public listing shows only the main photo, so
- * the rest of a member's photos are checked with `publicListingCounts: false`.
+ * the member opted in to a public listing (which shows all their photos). A suspended member's
+ * listing doesn't count. Pass `publicListingCounts: false` to ignore the listing altogether.
  */
 export async function canViewProfile(
   viewer: User | undefined,
@@ -453,7 +455,7 @@ export async function canViewProfile(
 ): Promise<boolean> {
   const row = await profileRow(profileId)
   if (!row) return false
-  if (publicListingCounts && row.public_listing === 1) return true
+  if (publicListingCounts && (await isPubliclyListed(row))) return true
   if (!viewer) return false
   // Super users and approved matchmakers see everyone; applicants still under review see nobody.
   if (viewer.role === 'admin') return true
@@ -471,6 +473,13 @@ export async function canViewProfile(
     mine.id,
     profileId,
   ))
+}
+
+/** Featured publicly, and not suspended by a super user (sample members have no account). */
+export async function isPubliclyListed(row: ProfileRow): Promise<boolean> {
+  if (row.public_listing !== 1) return false
+  if (!row.user_id) return true
+  return !!(await get('SELECT 1 FROM users WHERE id = ? AND suspended_at IS NULL', row.user_id))
 }
 
 /** True if any of the signed-in users may see the profile (checked one after another). */

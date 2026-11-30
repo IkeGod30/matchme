@@ -128,11 +128,12 @@ All rules live in the server (`server/data.ts`, `server/index.ts`):
   contact appears next to that match so they can arrange the introduction.
 - Photos are served through `/api/photos/:id`, which applies the same rules. Seekers can add up
   to 6 photos (`profile_photos` table); the first is their main photo. The others
-  (`/api/photos/:id/:photoId`) are never public, even on a public listing — only the member,
-  matchmakers and people they're matched with can scroll through them.
+  (`/api/photos/:id/:photoId`) are seen by the member, matchmakers and people they're matched
+  with — and by everyone if the member is featured publicly. A suspended member's photos are never
+  public.
 - Profiles are private unless the member opts in to a public listing. Public cards only
-  show photo, first name, city, job, bio and "looking for" message — never age, religion, race or
-  contact details.
+  show their photos, first name, city, job, bio and "looking for" message — never age, religion,
+  race or contact details.
 - The matchmaker role can see all members and requests; super users can see every account.
 
 ## Legal notices

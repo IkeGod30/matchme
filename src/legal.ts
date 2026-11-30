@@ -29,5 +29,5 @@ export const LEGAL = {
   /** The law and courts that govern the terms. */
   governingLaw: 'the laws of the State of New York',
   /** Date the current versions took effect. */
-  updated: '25 November 2026',
+  updated: '29 November 2026',
 }

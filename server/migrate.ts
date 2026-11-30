@@ -219,6 +219,8 @@ export async function migrate(): Promise<void> {
   await addColumn('users', 'terms_accepted_at', 'INTEGER')
   // A super user promoted from a matchmaker account points back to it (for display).
   await addColumn('users', 'promoted_from', 'TEXT REFERENCES users(id) ON DELETE SET NULL')
+  // When a featured member was told that Featured cards now show all their photos (one-time notice).
+  await addColumn('users', 'featured_photos_notified_at', 'INTEGER')
 
   // Which matchmaker looks after a request (NULL = unassigned).
   await addColumn('requests', 'matchmaker_id', 'TEXT REFERENCES users(id) ON DELETE SET NULL')

@@ -56,7 +56,8 @@ export interface Profile {
   photo?: string
   /**
    * All of the member's photos in order (the first is `photo`). When saving, new ones are data URLs.
-   * Only the main photo appears on public cards; the rest are for the member, matchmakers and matches.
+   * All of them appear on public cards when the member is featured; otherwise they're for the
+   * member, matchmakers and matches.
    */
   photos?: string[]
   /** Sample member that is not a real person; labelled as such wherever shown. */

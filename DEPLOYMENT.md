@@ -186,3 +186,15 @@ the staging database. On its address, go through the checklist below.
 - **Still a placeholder**: card payments (`POST /api/seeker/proposals/:id/pay`) take no money
   until a provider is connected. Nigerian members can pay by direct bank transfer, which matchmakers
   confirm against the account statement (see Payments in the README).
+- **Featured photos notice (once, right after the release that made all featured photos public)**:
+  members who were already featured agreed to show only their main photo. Email them that their
+  other photos are now public too, and that they can remove photos or switch to private:
+
+  ```powershell
+  npm run notify-featured-photos -- --target production
+  ```
+
+  It needs the production database and SMTP settings (`.env.production`, as for `create-admin`).
+  It emails each featured member with more than one photo, marks them in
+  `users.featured_photos_notified_at`, and prints how many were emailed. Running it again emails
+  no one twice.

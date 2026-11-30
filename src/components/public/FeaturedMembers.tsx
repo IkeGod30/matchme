@@ -1,5 +1,6 @@
 import { useFeatured } from '../../lib/store'
 import type { Gender, Profile } from '../../types'
+import { PhotoGrid } from '../shared/PhotoGrid'
 import { Portrait } from '../shared/Portrait'
 
 const PLURAL: Record<Gender, string> = { woman: 'women', man: 'men', nonbinary: 'non-binary people' }
@@ -34,6 +35,8 @@ function PublicCard({ profile, isMe, canRequest, requested, onRequest }: PublicC
         </p>
         {profile.isDemo && <span className="demo-tag">Demo profile · not a real person</span>}
         {profile.bio && <p className="small">{profile.bio}</p>}
+        {/* The main photo is already the portrait, so thumbnails only help with more than one. */}
+        {profile.photos && profile.photos.length > 1 && <PhotoGrid photos={profile.photos} name={profile.name} />}
         <div>
           <span className="criteria-title">Looking for</span>
           <blockquote className="quote small">{profile.request.message}</blockquote>

@@ -1,6 +1,6 @@
 import { useId } from 'react'
 
-const PUBLIC_FIELDS =['Photo', 'First name and age', 'City', 'Job', 'About me', '“Looking for” message']
+const PUBLIC_FIELDS = ['All your photos', 'First name', 'City', 'Job', 'About me', '“Looking for” message']
 
 interface VisibilitySettingProps {
   isPublic: boolean

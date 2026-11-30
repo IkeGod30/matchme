@@ -245,6 +245,7 @@ interface PublicCard {
   jobTitle: string
   bio: string
   photo?: string
+  photos?: string[]
   isDemo: boolean
   lookingFor: string
   portrait: Partial<Profile['physical']>
@@ -266,6 +267,7 @@ function fromPublicCard(c: PublicCard): Profile {
     jobTitle: c.jobTitle,
     bio: c.bio,
     photo: c.photo,
+    photos: c.photos ?? (c.photo ? [c.photo] : []),
     isDemo: c.isDemo,
     publicListing: true,
     physical: { heightCm: 0, ...c.portrait } as Profile['physical'],
