@@ -93,29 +93,9 @@ const REASONS = [
   },
 ]
 
-// PLACEHOLDER: invented quotes for the prototype. They are labelled as samples on the page.
-// Replace with real, consented member testimonials before launch — publishing made-up
-// reviews as genuine is misleading and illegal in many countries.
-const TESTIMONIALS = [
-  {
-    quote:
-      'I was tired of swiping. I wrote exactly what I wanted, and the second person my matchmaker sent me is now my fiancé.',
-    name: 'Tolu A.',
-    place: 'Lagos',
-  },
-  {
-    quote:
-      'Picking features from pictures felt strange at first, but it meant the matches actually looked like the people I’m drawn to.',
-    name: 'James O.',
-    place: 'London',
-  },
-  {
-    quote:
-      'I declined the first round with comments, and the next matches were spot on. It felt like someone was really listening.',
-    name: 'Amina B.',
-    place: 'Abuja',
-  },
-]
+// Real testimonials only, from members who agreed to be quoted — publishing made-up reviews as
+// genuine is misleading and illegal in many countries. The section is hidden while this is empty.
+const TESTIMONIALS: { quote: string; name: string; place: string }[] = []
 
 const FAQ = [
   {
@@ -361,23 +341,24 @@ export function Landing({ ctaLabel, onStart, onLogin }: PageProps) {
         </div>
       </section>
 
-      <section className="landing-section">
-        <div className="section-head">
-          <h2>What members say</h2>
-          <span className="demo-tag">Sample testimonials · placeholder content</span>
-        </div>
-        <div className="reasons">
-          {TESTIMONIALS.map((t) => (
-            <figure key={t.name} className="card testimonial">
-              <blockquote>“{t.quote}”</blockquote>
-              <figcaption>
-                <strong>{t.name}</strong>
-                <span className="muted small">{t.place}</span>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
+      {TESTIMONIALS.length > 0 && (
+        <section className="landing-section">
+          <div className="section-head">
+            <h2>What members say</h2>
+          </div>
+          <div className="reasons">
+            {TESTIMONIALS.map((t) => (
+              <figure key={t.name} className="card testimonial">
+                <blockquote>“{t.quote}”</blockquote>
+                <figcaption>
+                  <strong>{t.name}</strong>
+                  <span className="muted small">{t.place}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="landing-section faq">
         <h2>Questions</h2>
