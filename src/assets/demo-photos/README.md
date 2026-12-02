@@ -4,7 +4,8 @@ Pictures for the sample members in `src/data/sampleProfiles.ts`.
 
 **Only use images of people who do not exist** (AI-generated faces) that your licence allows
 in a dating / matchmaking demo — for example Generated Photos, with the licence in your name.
-Never use photos of real people taken from the internet. Every sample member is shown with a
+Never use photos of real people taken from the internet. Sample members are never shown on the
+public Featured page; wherever else they appear (matchmakers, proposals) they carry a
 "Demo profile · not a real person" label.
 
 ## Current placeholders (testing only)

@@ -131,6 +131,8 @@ All rules live in the server (`server/data.ts`, `server/index.ts`):
   (`/api/photos/:id/:photoId`) are seen by the member, matchmakers and people they're matched
   with — and by everyone if the member is featured publicly. A suspended member's photos are never
   public.
+- Sample members (`is_demo`, AI-generated faces) are never on the public Featured page, so no one
+  takes them for real people; matchmakers still see them, labelled as demo profiles.
 - Profiles are private unless the member opts in to a public listing. Public cards only
   show their photos, first name, city, job, bio and "looking for" message — never age, religion,
   race or contact details.

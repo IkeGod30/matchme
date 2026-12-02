@@ -140,10 +140,10 @@ export async function allProfiles(): Promise<Profile[]> {
 
 /** Limited card for the public Featured page: only what members agreed to show. */
 export async function publicCards() {
-  // Suspended members are taken off the Featured page (sample members have no account).
+  // Suspended members and sample members (not real people) are never on the Featured page.
   const rows = await all<ProfileRow>(
     `SELECT p.* FROM profiles p LEFT JOIN users u ON u.id = p.user_id
-     WHERE p.public_listing = 1 AND u.suspended_at IS NULL ORDER BY p.updated_at DESC`,
+     WHERE p.public_listing = 1 AND p.is_demo = 0 AND u.suspended_at IS NULL ORDER BY p.updated_at DESC`,
   )
   return (await toProfiles(rows)).map((p) => ({
     id: p.id,
@@ -475,9 +475,10 @@ export async function canViewProfile(
   ))
 }
 
-/** Featured publicly, and not suspended by a super user (sample members have no account). */
+/** Featured publicly by a real member who isn't suspended. */
 export async function isPubliclyListed(row: ProfileRow): Promise<boolean> {
-  if (row.public_listing !== 1) return false
+  // Sample members (AI-generated faces) are never shown publicly, so no one mistakes them for real people.
+  if (row.public_listing !== 1 || row.is_demo === 1) return false
   if (!row.user_id) return true
   return !!(await get('SELECT 1 FROM users WHERE id = ? AND suspended_at IS NULL', row.user_id))
 }

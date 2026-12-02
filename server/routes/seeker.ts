@@ -9,6 +9,7 @@ import {
   galleryUrl,
   type GalleryRow,
   incomingForCandidate,
+  isPubliclyListed,
   profileRow,
   profileRowForUser,
   profilesById,
@@ -199,7 +200,7 @@ seekerRoutes.post('/featured/:id/request', async (req, res) => {
   const mine = await myProfileId(res)
   if (!mine) return
   const candidate = await profileRow(req.params.id)
-  if (!candidate || candidate.public_listing !== 1) return fail(res, 404, 'This member is no longer featured.')
+  if (!candidate || !(await isPubliclyListed(candidate))) return fail(res, 404, 'This member is no longer featured.')
   if (candidate.id === mine) return fail(res, 400, 'You can’t request a match with yourself.')
   const them = await toProfile(candidate)
   const { seeking } = (await toProfile((await profileRow(mine))!)).request

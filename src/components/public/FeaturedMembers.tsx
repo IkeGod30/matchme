@@ -33,7 +33,6 @@ function PublicCard({ profile, isMe, canRequest, requested, onRequest }: PublicC
         <p className="muted small">
           {profile.jobTitle || profile.profession} · {profile.city}
         </p>
-        {profile.isDemo && <span className="demo-tag">Demo profile · not a real person</span>}
         {profile.bio && <p className="small">{profile.bio}</p>}
         {/* The main photo is already the portrait, so thumbnails only help with more than one. */}
         {profile.photos && profile.photos.length > 1 && <PhotoGrid photos={profile.photos} name={profile.name} />}
