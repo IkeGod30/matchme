@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Analytics } from '@vercel/analytics/react'
 import { AdminDashboard } from './components/admin/AdminDashboard'
 import { ApplicationReceived } from './components/public/ApplicationReceived'
 import { LegalPage } from './components/legal/LegalPages'
@@ -308,6 +309,7 @@ function App() {
   if (area === 'admin') {
     return (
       <div className="app">
+        <Analytics />
         <header className="topbar backoffice">
           <button type="button" className="brand" onClick={() => show('admin')} aria-label="MatchMeHub admin">
             <span className="brand-mark" aria-hidden="true">♥</span> MatchMeHub <span className="backoffice-tag">Admin</span>
@@ -349,6 +351,7 @@ function App() {
   if (area === 'backoffice') {
     return (
       <div className="app">
+        <Analytics />
         <header className="topbar backoffice">
           <button type="button" className="brand" onClick={() => show('staff')} aria-label="MatchMeHub backoffice">
             <span className="brand-mark" aria-hidden="true">♥</span> MatchMeHub <span className="backoffice-tag">Backoffice</span>
@@ -416,6 +419,7 @@ function App() {
 
   return (
     <div className="app">
+      <Analytics />
       <header className="topbar">
         <button type="button" className="brand" onClick={() => show('home')} aria-label="MatchMeHub home">
           <span className="brand-mark" aria-hidden="true">♥</span> MatchMeHub
