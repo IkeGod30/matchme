@@ -10,6 +10,7 @@ import type {
   TeamMember,
 } from '../types'
 import { api, ApiError } from './api'
+import { forgetPhotoReminders } from './photoReminder'
 
 // Client-side cache of what the server lets the signed-in user see. Every action calls
 // the API and then reloads, so the server stays the single source of truth.
@@ -291,6 +292,7 @@ function fromPublicCard(c: PublicCard): Profile {
 /** Seeker sign-up. `agreeTerms`: they confirmed they're 18+ and accepted the terms, privacy policy and sensitive-data consent. */
 export async function signUp(email: string, password: string, agreeTerms: boolean): Promise<void> {
   const { user } = await api<{ user: User }>('POST', '/auth/signup', { email, password, agreeTerms })
+  forgetPhotoReminders()
   setState(asSeeker(user))
   await refresh()
 }
@@ -298,6 +300,7 @@ export async function signUp(email: string, password: string, agreeTerms: boolea
 /** Seeker log-in. Staff accounts are rejected here; they use staffLogIn. */
 export async function logIn(email: string, password: string): Promise<User> {
   const { user } = await api<{ user: User }>('POST', '/auth/login', { email, password })
+  forgetPhotoReminders()
   setState(asSeeker(user))
   await refresh()
   return user
@@ -305,6 +308,7 @@ export async function logIn(email: string, password: string): Promise<User> {
 
 export async function logOut(): Promise<void> {
   await api('POST', '/auth/logout').catch(() => undefined)
+  forgetPhotoReminders()
   setState({ seeker: null, me: null })
   await refresh()
 }
@@ -360,6 +364,7 @@ export async function requestPasswordReset(email: string, realm: Realm): Promise
 /** Sets a new password using the token from a reset link, then signs in to that account's realm. */
 export async function resetPassword(token: string, password: string): Promise<Realm> {
   const { user, realm } = await api<{ user: User; realm: Realm }>('POST', '/auth/reset', { token, password })
+  if (realm === 'seeker') forgetPhotoReminders()
   setState(realm === 'admin' ? asAdmin(user) : realm === 'staff' ? asStaff(user) : asSeeker(user))
   await refresh()
   return realm

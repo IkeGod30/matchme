@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { RECOMMENDED_PHOTOS } from '../../config'
+import { rememberSeen, seenThisSession } from '../../lib/photoReminder'
 
 interface PhotoReminderProps {
   profileId: string
@@ -8,30 +9,9 @@ interface PhotoReminderProps {
   onAddPhotos: () => void
 }
 
-/** Which reminder applies: no photos at all, or some but fewer than recommended. */
-const reminderCase = (count: number) => (count === 0 ? 'none' : 'few')
-const storageKey = (profileId: string) => `mmh.photoReminder.${profileId}`
-
-/** True if the seeker already closed this reminder in this browser session. */
-function seenThisSession(profileId: string, count: number): boolean {
-  try {
-    return sessionStorage.getItem(storageKey(profileId)) === reminderCase(count)
-  } catch {
-    return false
-  }
-}
-
-function rememberSeen(profileId: string, count: number) {
-  try {
-    sessionStorage.setItem(storageKey(profileId), reminderCase(count))
-  } catch {
-    // Without storage it simply shows again next time.
-  }
-}
-
 /**
- * A short notice for seekers with fewer than RECOMMENDED_PHOTOS photos, shown once per browser
- * session (and again if they go from some photos to none).
+ * A short notice for seekers with fewer than RECOMMENDED_PHOTOS photos, shown at each sign-in
+ * (and again if they go from some photos to none). "Not now" keeps it closed until they sign in again.
  */
 export function PhotoReminder({ profileId, count, onAddPhotos }: PhotoReminderProps) {
   const [open, setOpen] = useState(() => !seenThisSession(profileId, count))
