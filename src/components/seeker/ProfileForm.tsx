@@ -239,7 +239,8 @@ export function ProfileForm({ initial, isNew, onSave, onCancel }: ProfileFormPro
               <p className="hint small">
                 Add up to {MAX_PHOTOS} photos of yourself. The first is your main photo; your matchmaker and people
                 you're proposed to can scroll through the rest. If you're featured publicly, everyone can see all of
-                them. Without a photo, an illustration based on your features is used.
+                them. Add at least 3 — profiles with more photos attract more interest. Without a photo, an
+                illustration based on your features is used.
               </p>
             </div>
           </div>

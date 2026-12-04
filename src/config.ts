@@ -12,6 +12,9 @@ export const MATCH_FEE: Money = { amount: 49, currency: 'USD' }
 /** The fee for members in Nigeria (see isNigerian), in naira. */
 export const NIGERIA_FEE: Money = { amount: 15000, currency: 'NGN' }
 
+/** Seekers with fewer photos than this are reminded to add more (they can add up to 6). */
+export const RECOMMENDED_PHOTOS = 3
+
 /** The account Nigerian members pay into by direct bank transfer. */
 export const BANK_TRANSFER = {
   bank: 'Guaranty Trust Bank',

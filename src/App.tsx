@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AdminDashboard } from './components/admin/AdminDashboard'
 import { ApplicationReceived } from './components/public/ApplicationReceived'
 import { LegalPage } from './components/legal/LegalPages'
+import { RECOMMENDED_PHOTOS } from './config'
 import { LEGAL, LEGAL_PAGES, type LegalPageKind } from './legal'
 import { AuthForm } from './components/public/AuthForm'
 import { FeaturedMembers } from './components/public/FeaturedMembers'
@@ -11,6 +12,7 @@ import { MatchmakerSignup } from './components/public/MatchmakerSignup'
 import { ForgotPasswordForm, ResetPasswordForm } from './components/public/PasswordReset'
 import { MatchmakerDashboard } from './components/matchmaker/MatchmakerDashboard'
 import { ProfileForm } from './components/seeker/ProfileForm'
+import { PhotoReminder } from './components/seeker/PhotoReminder'
 import { ProfileView } from './components/seeker/ProfileView'
 import { SeekerHome } from './components/seeker/SeekerHome'
 import { emptyPhysical, emptyRequest } from './data/attributes'
@@ -178,6 +180,7 @@ function App() {
   // Badge: new requests nobody has taken on yet.
   const newRequests = data.requests.filter((r) => !r.matchmakerId && requestStatus(r) === 'new').length
   const inApp = screen === 'app'
+  const photoCount = me?.photos?.length ?? 0
 
   function show(next: Screen) {
     setScreen(next)
@@ -560,6 +563,15 @@ function App() {
         )}
         {!loading && inApp && seeker && me && view === 'profile' && (
           <ProfileView profile={me} onEdit={() => setView('edit')} onDelete={handleDelete} />
+        )}
+        {!loading && inApp && seeker && me && (view === 'home' || view === 'profile') && photoCount < RECOMMENDED_PHOTOS && (
+          // Remounts when the case changes (some photos → none), so that reminder shows too.
+          <PhotoReminder
+            key={`${me.id}-${photoCount === 0}`}
+            profileId={me.id}
+            count={photoCount}
+            onAddPhotos={() => setView('edit')}
+          />
         )}
       </main>
 
